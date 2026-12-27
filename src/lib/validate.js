@@ -8,7 +8,7 @@ export function validateTrip(t) {
   const need = (cond, msg) => { if (!cond) problems.push(msg); };
 
   need(t && t.trip && t.trip.start && t.trip.end, 'trip.start / trip.end missing');
-  for (const k of ['cities', 'tags', 'stays', 'legs', 'days', 'bookings', 'costs']) {
+  for (const k of ['cities', 'tags', 'stays', 'legs', 'days', 'bookings', 'costs', 'payments']) {
     need(Array.isArray(t?.[k]), `${k} must be an array`);
   }
   if (problems.length) return problems;
@@ -74,6 +74,21 @@ export function validateTrip(t) {
     need(!x.link || (x.link.label && (x.link.url ?? '').startsWith('https://')), `todo "${x.id}": link needs a label and an https url`);
   }
 
+  // Payments: a dated or described charge, with a card name but never card digits.
+  const paymentIds = new Set();
+  for (const p of t.payments) {
+    need(p.id && !paymentIds.has(p.id), `payment "${p.id}": id is missing or repeated`);
+    paymentIds.add(p.id);
+    need(['due', 'unclear', 'paid'].includes(p.status), `payment "${p.id}": status must be due, unclear or paid`);
+    need(!p.date || (/^\d{4}-\d{2}-\d{2}$/.test(p.date) && addDays(p.date, 0) === p.date), `payment "${p.id}": date must be a real YYYY-MM-DD date`);
+    need(p.date || p.when, `payment "${p.id}": needs a date, or a when that says why there is none`);
+    need(p.what && p.note, `payment "${p.id}": what and note are required`);
+    need(typeof p.amount === 'number' && p.amount > 0, `payment "${p.id}": amount must be a positive number`);
+    need(['USD', 'GBP', 'EUR'].includes(p.currency), `payment "${p.id}": currency must be USD, GBP or EUR`);
+    need(p.currency === 'USD' || typeof p.usd === 'number', `payment "${p.id}": a foreign amount needs an approximate usd`);
+    need(!/\d/.test(p.card ?? ''), `payment "${p.id}": card is a name only, no digits - this site is public`);
+  }
+
   // Food guides: known city, each spot has a name and a map query (address and note are optional).
   for (const g of t.guides ?? []) {
     need(cityIds.has(g.city), `guide "${g.id}": unknown city "${g.city}"`);
@@ -108,5 +123,6 @@ export function validateTrip(t) {
   need(!/#\d{7,}/.test(blob), 'a confirmation-number-like "#<digits>" is in trip.json - this site is public');
   need(!/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{6}\b/.test(blob), 'a 6-character booking-reference-like code is in trip.json - this site is public');
   need(!/\b(booking|confirmation|conf)\b[^"]{0,12}\b(ref|number|no)\b/i.test(blob), 'booking/confirmation reference wording is in trip.json - this site is public');
+  need(!/\b(ending|ends)( in| with)? \d{4}\b|[xX*•]{4,}[ -]?\d{4}\b|\b(?:\d{4}[ -]?){3}\d{4}\b/.test(blob), 'card digits are in trip.json - this site is public');
   return problems;
 }

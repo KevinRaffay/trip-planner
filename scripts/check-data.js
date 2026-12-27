@@ -35,6 +35,15 @@ if (!problems.length) {
   if ((trip.tours ?? []).length && !costRow) problems.push('costs: no "Guided day tours" row for the tours');
   const usd = `$${tourTotal.toLocaleString('en-US')}`;
   if (costRow && costRow.estimate !== usd) problems.push(`costs: tours row says ${costRow.estimate}, tours add up to ${usd}`);
+  // A to-do about a payment must name the same date and amount as the payment.
+  for (const p of trip.payments.filter((x) => x.todo)) {
+    const todo = trip.todos.find((x) => x.id === p.todo);
+    const amount = `$${p.amount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+    if (!todo) problems.push(`payment "${p.id}": no to-do "${p.todo}"`);
+    else if (todo.date !== p.date || !todo.task.includes(amount)) problems.push(`payment "${p.id}": to-do "${p.todo}" does not say ${amount} on ${p.date}`);
+  }
+  console.log(`payments OK: ${trip.payments.length}`);
+
   console.log(`tours OK: ${(trip.tours ?? []).length} (total ${usd})`);
 }
 
