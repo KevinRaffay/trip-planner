@@ -1,6 +1,6 @@
 import React from 'react';
-import { formatDay } from '../lib/dates.js';
-import { money, TOUR_STATUS } from './common.jsx';
+import { formatDay, todayLocal } from '../lib/dates.js';
+import { ExtLink, money, TOUR_STATUS } from './common.jsx';
 
 const statusClass = (s) => (s === 'BOOKED' ? 'ok' : s.startsWith('YES') ? 'go' : 'wait');
 
@@ -34,10 +34,70 @@ function ToursBlock({ data }) {
   );
 }
 
+const byDate = (a, b) => a.date.localeCompare(b.date);
+
+function TodoDate({ todo }) {
+  return (
+    <>
+      {formatDay(todo.date)}, {todo.date.slice(0, 4)}
+      {todo.date < todayLocal() && <> <span className="badge badge--dim">Date passed</span></>}
+    </>
+  );
+}
+
+function TodoBlock({ todos }) {
+  const tasks = todos.filter((t) => t.kind === 'do').sort(byDate);
+  const cutoffs = todos.filter((t) => t.kind === 'cancel').sort(byDate);
+  return (
+    <div className="block">
+      <h2>To-do list</h2>
+      <p className="dim">Sorted by date. A date marked "Guess" is a suggestion or an estimate, not a real deadline.</p>
+      <div className="tablewrap">
+        <table className="table">
+          <thead><tr><th>By</th><th>To do</th><th>Date is</th></tr></thead>
+          <tbody>
+            {tasks.map((t) => (
+              <tr key={t.id}>
+                <td data-label="By"><TodoDate todo={t} /></td>
+                <td data-label="To do">
+                  <strong>{t.task}</strong>
+                  <div>{t.note}</div>
+                  {t.link && <ExtLink href={t.link.url}>{t.link.label}</ExtLink>}
+                </td>
+                <td data-label="Date is">
+                  <span className={`badge badge--${t.guess ? 'wait' : 'ok'}`}>{t.guess ? 'Guess' : 'Fixed'}</span>
+                  {t.why && <div className="dim small">{t.why}</div>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <h3 className="todo__sub">Last days to cancel</h3>
+      <div className="tablewrap">
+        <table className="table">
+          <thead><tr><th>Until</th><th>Booking</th><th>Terms</th></tr></thead>
+          <tbody>
+            {cutoffs.map((t) => (
+              <tr key={t.id}>
+                <td data-label="Until"><TodoDate todo={t} /></td>
+                <td data-label="Booking">{t.task}</td>
+                <td data-label="Terms">{t.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
 export default function Plan({ data }) {
   return (
     <section>
       <h1>Plan</h1>
+
+      <TodoBlock todos={data.todos ?? []} />
 
       <div className="block">
         <h2>Confirmed bookings</h2>

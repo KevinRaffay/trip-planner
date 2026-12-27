@@ -202,6 +202,7 @@ a.btn { color: var(--accent-text); }
 .table tbody tr:nth-child(even) { background: var(--bg-subtle); }
 .table .num { text-align: right; white-space: nowrap; }
 .table__total td { border-top: 2px solid var(--navy); }
+.todo__sub { margin: 18px 0 8px; }
 
 .notice { padding: 12px 14px; border-radius: var(--radius); background: var(--bg-subtle); border: 1px solid var(--border); }
 .notice--error { border-color: #c93a3a; }

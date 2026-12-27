@@ -61,6 +61,19 @@ export function validateTrip(t) {
     for (const p of x.travelers) need(travelers.has(p), `${x.id}: unknown traveler "${p}"`);
   }
 
+  // To-dos: a real calendar date, and every guessed date says what it is based on.
+  const todoIds = new Set();
+  for (const x of t.todos ?? []) {
+    need(x.id && !todoIds.has(x.id), `todo "${x.id}": id is missing or repeated`);
+    todoIds.add(x.id);
+    need(/^\d{4}-\d{2}-\d{2}$/.test(x.date ?? '') && addDays(x.date, 0) === x.date, `todo "${x.id}": date must be a real YYYY-MM-DD date`);
+    need(['do', 'cancel'].includes(x.kind), `todo "${x.id}": kind must be do or cancel`);
+    need(x.task && x.note, `todo "${x.id}": task and note are required`);
+    need(typeof x.guess === 'boolean', `todo "${x.id}": guess must be true or false`);
+    need(!x.guess || x.why, `todo "${x.id}": a guessed date needs a why`);
+    need(!x.link || (x.link.label && (x.link.url ?? '').startsWith('https://')), `todo "${x.id}": link needs a label and an https url`);
+  }
+
   // Food guides: known city, each spot has a name and a map query (address and note are optional).
   for (const g of t.guides ?? []) {
     need(cityIds.has(g.city), `guide "${g.id}": unknown city "${g.city}"`);
