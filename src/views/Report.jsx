@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatDay, formatShort } from '../lib/dates.js';
+import { PaymentTable, paymentGroups } from './Money.jsx';
 import { cityOf, money, TOUR_STATUS } from './common.jsx';
 
 const GROUPS = [['marriott', 'Marriott Bonvoy'], ['ihg', 'IHG One Rewards'], ['eurostars', 'Eurostars']];
@@ -187,6 +188,14 @@ export default function Report({ data }) {
             ))}
           </tbody>
         </table>
+      </section>
+
+      <section>
+        <h2>Money due and paid</h2>
+        {paymentGroups(data.payments).map((g) => (
+          <div key={g.id} className="report__group"><h3>{g.title}</h3><PaymentTable group={g} /></div>
+        ))}
+        <p>{data.paymentsNote}</p>
       </section>
 
       <section>
